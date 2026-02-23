@@ -1,8 +1,6 @@
-opencv-contrib-python
+opencv-python
 numpy
-Hand-Tracking-Module
-Mediapipe
-pywin32
-cvzone
-aspose.slides 
-freeze
+mediapipe
+pyautogui        # macOS: mouse control + screen size
+# pywin32        # Windows only — install manually on Windows
+PySide6          # Desktop UI

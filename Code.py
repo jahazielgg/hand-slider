@@ -1,27 +1,107 @@
 # This app will use your built-in webcam to control your slides presentation.
-# Requires: pip install opencv-python mediapipe pywin32
+# Cross-platform: Windows (PowerPoint COM) and macOS (AppleScript + pyautogui)
+#
+# Windows requirements: pip install opencv-python mediapipe pywin32
+# macOS requirements:   pip install opencv-python mediapipe pyautogui
+#
 # Download hand_landmarker.task and place it in the same folder:
 # https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
 
-import win32com.client
-import win32api
-import win32con
+import sys
 import cv2
 import numpy as np
 import mediapipe as mp
 import time
-import ctypes
 
-# ── PowerPoint ────────────────────────────────────────────────────────────────
-Application = win32com.client.Dispatch("PowerPoint.Application")
-Presentation = Application.Presentations.Open(
-    "C:\\Users\\bp3651\\Downloads\\Presentación-Giorgio.pptx")
-print(Presentation.Name)
-Presentation.SlideShowSettings.Run()
+IS_WINDOWS = sys.platform == 'win32'
+IS_MAC     = sys.platform == 'darwin'
+
+# ── Presentation file path (edit for your system) ─────────────────────────────
+PRESENTATION_PATH = (
+    r"/Users/jahaziel/Library/Mobile Documents/com~apple~Keynote/Documents/slides-test.key"  if IS_WINDOWS else
+    "/Users/jahaziel/Library/Mobile Documents/com~apple~Keynote/Documents/slides-test.key"
+)
+
+# ── Platform setup ────────────────────────────────────────────────────────────
+if IS_WINDOWS:
+    import win32com.client
+    import win32api
+    import win32con
+    import ctypes
+
+    _app  = win32com.client.Dispatch("PowerPoint.Application")
+    _pres = _app.Presentations.Open(PRESENTATION_PATH)
+    print(_pres.Name)
+    _pres.SlideShowSettings.Run()
+
+    def get_screen_size():
+        return (ctypes.windll.user32.GetSystemMetrics(0),
+                ctypes.windll.user32.GetSystemMetrics(1))
+
+    def get_cursor_pos():
+        return win32api.GetCursorPos()
+
+    def set_cursor_pos(x, y):
+        win32api.SetCursorPos((x, y))
+
+    def mouse_down():
+        win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0)
+
+    def mouse_up():
+        win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0)
+
+    def slide_next():
+        _pres.SlideShowWindow.View.Next()
+
+    def slide_prev():
+        _pres.SlideShowWindow.View.Previous()
+
+elif IS_MAC:
+    import subprocess
+    import os
+    import pyautogui
+    pyautogui.FAILSAFE = False
+    pyautogui.PAUSE    = 0
+
+    # Open the presentation and start the slideshow
+    if os.path.exists(PRESENTATION_PATH):
+        subprocess.run(['open', '-a', 'Keynote', PRESENTATION_PATH])
+        time.sleep(3)  # wait for Keynote to load
+        subprocess.run(['osascript', '-e',
+            'tell application "Keynote" to start front document'])
+    else:
+        print(f"Warning: file not found: {PRESENTATION_PATH}")
+        print("Start your presentation manually before running this script.")
+
+    def _osa(script):
+        subprocess.run(['osascript', '-e', script], capture_output=True)
+
+    def get_screen_size():
+        return pyautogui.size()
+
+    def get_cursor_pos():
+        return pyautogui.position()
+
+    def set_cursor_pos(x, y):
+        pyautogui.moveTo(x, y)
+
+    def mouse_down():
+        pyautogui.mouseDown()
+
+    def mouse_up():
+        pyautogui.mouseUp()
+
+    def slide_next():
+        _osa('tell application "Keynote" to show next of front document')
+
+    def slide_prev():
+        _osa('tell application "Keynote" to show previous of front document')
+
+else:
+    raise SystemExit("Unsupported OS. Only Windows and macOS are supported.")
 
 # ── Screen ────────────────────────────────────────────────────────────────────
-screen_w = ctypes.windll.user32.GetSystemMetrics(0)
-screen_h = ctypes.windll.user32.GetSystemMetrics(1)
+screen_w, screen_h = get_screen_size()
 
 # ── Camera ────────────────────────────────────────────────────────────────────
 cap = cv2.VideoCapture(0)
@@ -179,7 +259,7 @@ pinch_start    = 0.0
 click_last     = 0.0
 left_detected  = False
 
-cur_mx, cur_my   = win32api.GetCursorPos()
+cur_mx, cur_my = get_cursor_pos()
 
 # ── Main loop ─────────────────────────────────────────────────────────────────
 with HandLandmarker.create_from_options(options) as landmarker:
@@ -205,8 +285,12 @@ with HandLandmarker.create_from_options(options) as landmarker:
         left_detected  = False
 
         if result.hand_landmarks:
+            seen_labels = set()
             for i, hand_lm in enumerate(result.hand_landmarks):
                 label = result.handedness[i][0].display_name
+                if label in seen_labels:
+                    continue   # ignore duplicate hands of the same type
+                seen_labels.add(label)
                 state = hand_state(hand_lm, label)
 
                 # ── LEFT HAND ─────────────────────────────────────────────────
@@ -226,7 +310,7 @@ with HandLandmarker.create_from_options(options) as landmarker:
 
                         # 2. Dead zone
                         mx, my   = dead_zone(kx, ky, cur_mx, cur_my, DEAD_ZONE_PX)
-                        win32api.SetCursorPos((mx, my))
+                        set_cursor_pos(mx, my)
                         cur_mx, cur_my = mx, my
 
                         # 3. Pinch state machine
@@ -240,19 +324,19 @@ with HandLandmarker.create_from_options(options) as landmarker:
                         elif pinch_state == 'pre':
                             if not is_pinching:
                                 # Released quickly → single click
-                                win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0)
+                                mouse_down()
                                 time.sleep(0.04)
-                                win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0)
+                                mouse_up()
                                 click_last  = now
                                 pinch_state = 'idle'
                             elif now - pinch_start >= PINCH_HOLD_SEC:
                                 # Held long enough → enter drag mode
-                                win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0)
+                                mouse_down()
                                 pinch_state = 'holding'
 
                         elif pinch_state == 'holding':
                             if not is_pinching:
-                                win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0)
+                                mouse_up()
                                 click_last  = now
                                 pinch_state = 'idle'
 
@@ -290,13 +374,13 @@ with HandLandmarker.create_from_options(options) as landmarker:
                     if not slide_cooldown and state != 'neutral':
                         if state == 'closed' and right_prev_state == 'open':
                             print("Next")
-                            Presentation.SlideShowWindow.View.Next()
+                            slide_next()
                             last_action    = 'NEXT >>>'
                             slide_cooldown = True
                             slide_cd_end   = now + 1.2
                         elif state == 'open' and right_prev_state == 'closed':
                             print("Previous")
-                            Presentation.SlideShowWindow.View.Previous()
+                            slide_prev()
                             last_action    = '<<< PREV'
                             slide_cooldown = True
                             slide_cd_end   = now + 1.2
@@ -307,7 +391,7 @@ with HandLandmarker.create_from_options(options) as landmarker:
 
         # Safety: release mouse if left hand disappeared mid-hold
         if not left_detected and pinch_state == 'holding':
-            win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0)
+            mouse_up()
             pinch_state = 'idle'
 
         # Action flash
