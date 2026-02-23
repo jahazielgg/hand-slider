@@ -58,9 +58,8 @@ QLabel#header_sub {
 }
 
 QLabel#version_badge {
-    background-color: #282625;
+    background-color: #262322;
     color: #4a4644;
-    border: 1px solid #302D2C;
     border-radius: 9px;
     padding: 1px 8px;
     font-size: 11px;
@@ -69,7 +68,7 @@ QLabel#version_badge {
 /* ─── Group boxes  (card surface) ───────────────────────────────────── */
 QGroupBox {
     background-color: #1D1C1B;
-    border: 1px solid #302D2C;
+    border: none;
     border-radius: 12px;
     margin-top: 20px;
     padding: 14px 12px 12px 12px;
@@ -103,7 +102,7 @@ QFrame#file_card:hover {
 QPushButton {
     background-color: #302D2C;
     color: #C4BFBA;
-    border: 1px solid #3a3735;
+    border: none;
     border-radius: 8px;
     padding: 6px 14px;
     font-weight: 500;
@@ -113,18 +112,16 @@ QPushButton {
 QPushButton:hover {
     background-color: #3a3735;
     color: #EDEAE5;
-    border-color: #4a4644;
 }
 
 QPushButton:pressed {
-    background-color: #282625;
+    background-color: #262322;
     color: #EDEAE5;
 }
 
 QPushButton:disabled {
     background-color: #1f1e1d;
     color: #4a4644;
-    border-color: #282625;
 }
 
 /* Primary (amber) button — set objectName("primary_btn") on the widget */
@@ -158,7 +155,7 @@ QPushButton#primary_btn:pressed {
 QPushButton#primary_btn:disabled {
     background-color: #252220;
     color: #4a4644;
-    border: 1px solid #302D2C;
+    border: none;
 }
 
 /* ─── Labels ────────────────────────────────────────────────────────── */
@@ -170,7 +167,7 @@ QLabel {
 /* ─── ComboBox ──────────────────────────────────────────────────────── */
 QComboBox {
     background-color: #282625;
-    border: 1px solid #302D2C;
+    border: none;
     border-radius: 8px;
     padding: 5px 10px;
     color: #EDEAE5;
@@ -192,7 +189,7 @@ QComboBox::drop-down {
 
 QComboBox QAbstractItemView {
     background-color: #1D1C1B;
-    border: 1px solid #302D2C;
+    border: none;
     border-radius: 8px;
     selection-background-color: #F9941F;
     selection-color: #131211;
@@ -203,7 +200,7 @@ QComboBox QAbstractItemView {
 /* ─── List widget ───────────────────────────────────────────────────── */
 QListWidget {
     background-color: #1D1C1B;
-    border: 1px solid #302D2C;
+    border: none;
     border-radius: 8px;
     outline: none;
     padding: 4px;
@@ -239,7 +236,7 @@ QCheckBox:hover {
 QCheckBox::indicator {
     width: 16px;
     height: 16px;
-    border: 1px solid #4a4644;
+    border: none;
     border-radius: 4px;
     background-color: #282625;
 }
@@ -362,7 +359,7 @@ QDialogButtonBox QPushButton {
 QToolTip {
     background-color: #262322;
     color: #EDEAE5;
-    border: 1px solid #302D2C;
+    border: none;
     border-radius: 6px;
     padding: 4px 8px;
 }
@@ -370,7 +367,7 @@ QToolTip {
 /* ─── Progress bar (calibrate dialog) ───────────────────────────────── */
 QProgressBar {
     background-color: #282625;
-    border: 1px solid #302D2C;
+    border: none;
     border-radius: 6px;
     text-align: center;
     color: #EDEAE5;

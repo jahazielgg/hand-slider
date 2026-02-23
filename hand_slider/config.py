@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field, asdict, fields
 from typing import Dict, Tuple, Union
 
 
@@ -9,7 +9,7 @@ class CameraConfig:
     index: int = 0
     width: int = 640
     height: int = 480
-    fps: int = 60
+    fps: int = 30
 
 
 @dataclass
@@ -42,12 +42,12 @@ class SlideConfig:
     presentation_path: str = ""
     # ── Swipe detection ───────────────────────────────────────────────────────
     swipe_window_sec: float = 0.4        # time window for accumulating movement
-    swipe_min_displacement: float = 0.20  # min normalized x travel (0–1 scale)
+    swipe_min_displacement: float = 0.06  # min normalized x travel (0–1 scale)
     swipe_min_displacement_handwidths: float = 1.25  # min x travel in palm-width units
-    swipe_min_speed: float = 0.40        # min displacement / second
+    swipe_min_speed: float = 0.25        # min displacement / second
     swipe_direction_ratio: float = 0.65  # fraction of movement that must be horizontal
     swipe_pose_grace_frames: int = 2     # tolerate brief pose loss before clearing
-    swipe_smoothing_alpha: float = 0.35  # EMA smoothing for tracked swipe point
+    swipe_smoothing_alpha: float = 0.70  # EMA smoothing for tracked swipe point
     swipe_use_hand_scale: bool = True    # use hand-size-normalized displacement threshold
 
 
@@ -77,7 +77,7 @@ class AppConfig:
 
     @classmethod
     def from_json(cls, path: Union[str, Path]) -> "AppConfig":
-        """Load config from JSON, falling back to defaults for missing keys."""
+        """Load config from JSON, falling back to defaults for missing/unknown keys."""
         data = json.loads(Path(path).read_text())
         cfg = cls()
         section_map = {
@@ -89,7 +89,9 @@ class AppConfig:
         }
         for key, klass in section_map.items():
             if key in data:
-                setattr(cfg, key, klass(**data[key]))
+                known = {f.name for f in fields(klass)}
+                valid = {k: v for k, v in data[key].items() if k in known}
+                setattr(cfg, key, klass(**valid))
         return cfg
 
     def to_json(self, path: Union[str, Path]) -> None:

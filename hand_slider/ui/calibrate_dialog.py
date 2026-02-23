@@ -36,7 +36,7 @@ class CalibrateDialog(QDialog):
 
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
-        root.setContentsMargins(20, 20, 20, 20)
+        root.setContentsMargins(24, 24, 24, 24)
         root.setSpacing(16)
 
         # ── Preview ───────────────────────────────────────────────────────────
@@ -44,8 +44,7 @@ class CalibrateDialog(QDialog):
         self._preview_label.setFixedSize(360, 270)
         self._preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._preview_label.setStyleSheet(
-            "background: #131211; border: 1px solid #302D2C;"
-            " border-radius: 8px; color: #4a4644;"
+            "background: #131211; border-radius: 8px; color: #4a4644;"
         )
         root.addWidget(self._preview_label, alignment=Qt.AlignmentFlag.AlignHCenter)
 
@@ -137,7 +136,7 @@ class CalibrateDialog(QDialog):
     def _build_card() -> QFrame:
         card = QFrame()
         card.setStyleSheet(
-            "QFrame { background-color: #1D1C1B; border: 1px solid #302D2C;"
+            "QFrame { background-color: #1D1C1B; border: none;"
             " border-radius: 10px; }"
         )
         return card

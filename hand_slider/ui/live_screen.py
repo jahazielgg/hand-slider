@@ -169,7 +169,7 @@ class _StatusBar(QWidget):
         self._wrist_bar = _WristBar()
         lay.addWidget(self._wrist_bar)
 
-        lay.addWidget(self._divider())
+        lay.addSpacing(8)
 
         # Swipe
         lay.addWidget(_sl("SWIPE"))
@@ -182,7 +182,7 @@ class _StatusBar(QWidget):
         self._disp_thr_lbl.setFixedWidth(52)
         lay.addWidget(self._disp_thr_lbl)
 
-        lay.addWidget(self._divider())
+        lay.addSpacing(8)
 
         # Timers
         self._grace_bar = _TimerBar("GRACE", "#F9941F")

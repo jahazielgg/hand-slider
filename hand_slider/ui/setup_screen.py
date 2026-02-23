@@ -5,7 +5,7 @@ from PySide6.QtGui import QPixmap, QImage
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QFileDialog, QListWidget, QComboBox, QCheckBox,
-    QInputDialog, QSizePolicy, QFrame, QSpacerItem,
+    QInputDialog, QSizePolicy, QFrame,
 )
 
 from hand_slider.app_state import AppState
@@ -118,8 +118,7 @@ class SetupScreen(QWidget):
         self._preview_label.setFixedSize(280, 200)
         self._preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._preview_label.setStyleSheet(
-            "background: #131211; border: 1px solid #302D2C;"
-            " border-radius: 8px; color: #4a4644; font-size: 12px;"
+            "background: #131211; border-radius: 8px; color: #4a4644; font-size: 12px;"
         )
         lay.addWidget(self._preview_label, alignment=Qt.AlignmentFlag.AlignHCenter)
 
@@ -210,6 +209,7 @@ class SetupScreen(QWidget):
         # ── Presentation ──────────────────────────────────────────────────────
         lay.addWidget(_section_title("PRESENTATION"))
 
+
         file_card = QFrame()
         file_card.setObjectName("file_card")
         card_lay = QVBoxLayout(file_card)
@@ -239,6 +239,7 @@ class SetupScreen(QWidget):
         lay.addWidget(file_card)
 
         # ── Recent files ──────────────────────────────────────────────────────
+        lay.addSpacing(6)
         lay.addWidget(_section_title("RECENT"))
 
         self._recents_list = QListWidget()
@@ -246,14 +247,8 @@ class SetupScreen(QWidget):
         self._recents_list.itemClicked.connect(self._on_recent_selected)
         lay.addWidget(self._recents_list)
 
-        # ── Separator ──────────────────────────────────────────────────────────
-        sep = QFrame()
-        sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setFixedHeight(1)
-        sep.setStyleSheet("background: #2a2826; border: none;")
-        lay.addWidget(sep)
-
         # ── Preset ────────────────────────────────────────────────────────────
+        lay.addSpacing(6)
         lay.addWidget(_section_title("PRESET"))
 
         preset_row = QHBoxLayout()
@@ -488,12 +483,12 @@ class _CardGroup(QWidget):
         # Card surface
         card = QFrame()
         card.setStyleSheet(
-            "QFrame { background-color: #1D1C1B; border: 1px solid #302D2C;"
+            "QFrame { background-color: #1D1C1B; border: none;"
             " border-radius: 12px; }"
         )
         card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         card_root = QVBoxLayout(card)
-        card_root.setContentsMargins(14, 14, 14, 14)
+        card_root.setContentsMargins(16, 16, 16, 16)
         card_root.setSpacing(10)
         root.addWidget(card, 1)
 

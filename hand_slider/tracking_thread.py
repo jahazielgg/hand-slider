@@ -1,3 +1,4 @@
+import time
 import cv2
 import numpy as np
 
@@ -43,6 +44,14 @@ class TrackingThread(QThread):
         self._pending_pointer_cfg = None
         self._pending_slide_cfg   = None
 
+        # Hand classification stabilization (time-based, FPS-independent).
+        # A hand must be continuously detected for _HAND_ACTIVATE_SEC before
+        # being processed. Brief gaps up to _HAND_GAP_TOL_SEC are tolerated.
+        self._left_enter_t:  float | None = None  # when left hand first appeared
+        self._left_last_t:   float | None = None  # last frame left hand was seen
+        self._right_enter_t: float | None = None
+        self._right_last_t:  float | None = None
+
     # ── Public API ────────────────────────────────────────────────────────────
 
     def stop(self) -> None:
@@ -64,6 +73,10 @@ class TrackingThread(QThread):
 
     def run(self) -> None:
         cfg = self._cfg
+
+        # Reset time-based stability state for a clean start each run
+        self._left_enter_t  = self._left_last_t  = None
+        self._right_enter_t = self._right_last_t = None
 
         try:
             platform = make_platform_controller(cfg.slide.presentation_path)
@@ -122,7 +135,12 @@ class TrackingThread(QThread):
 
                     right_detected = False
                     left_detected  = False
-                    _right_state   = ""   # raw state for debug strip
+
+                    # Track raw detections this frame (before stability filter)
+                    raw_left = False
+                    raw_right = False
+                    left_landmarks = None
+                    right_landmarks = None
 
                     seen = set()
                     for i, hand_lm in enumerate(result.hand_landmarks):
@@ -135,25 +153,73 @@ class TrackingThread(QThread):
                         viz.draw_hand(frame, hand_lm, w, h, label, state, cfg.visualization)
 
                         if label == 'Left':
-                            left_detected = True
-                            if not self._pause_flag:
-                                f_up      = fingers_up(hand_lm, label)
-                                ptr_state = self._pointer_ctrl.update(
-                                    landmarks=hand_lm,
-                                    frame_w=w,
-                                    frame_h=h,
-                                    screen_w=screen_w,
-                                    screen_h=screen_h,
-                                    is_pinching=pinch_distance(hand_lm) < cfg.pointer.pinch_threshold,
-                                    index_up=bool(f_up[1]),
-                                )
-                                viz.draw_pointer_overlay(frame, ptr_state, cfg.pointer, screen_w, w)
-
+                            raw_left = True
+                            left_landmarks = hand_lm
                         elif label == 'Right':
-                            right_detected = True
-                            _right_state   = state
-                            if not self._pause_flag:
-                                self._slide_ctrl.update(hand_lm)
+                            raw_right = True
+                            right_landmarks = hand_lm
+
+                    # ── Time-based stability (FPS-independent) ────────────────
+                    # Activate after _HAND_ACTIVATE_SEC of continuous detection.
+                    # Tolerate gaps up to _HAND_GAP_TOL_SEC without resetting.
+                    _ACTIVATE = 0.10   # seconds to consider a hand stable
+                    _GAP_TOL  = 0.067  # seconds of missing frames to tolerate
+
+                    now_t = time.monotonic()
+
+                    if raw_left:
+                        if self._left_enter_t is None:
+                            self._left_enter_t = now_t
+                        self._left_last_t = now_t
+                        left_stable = (now_t - self._left_enter_t) >= _ACTIVATE
+                    else:
+                        gap = now_t - self._left_last_t if self._left_last_t else _GAP_TOL + 1
+                        if gap > _GAP_TOL:
+                            self._left_enter_t = self._left_last_t = None
+                            left_stable = False
+                        else:
+                            left_stable = (
+                                self._left_enter_t is not None and
+                                (self._left_last_t - self._left_enter_t) >= _ACTIVATE
+                            )
+
+                    if raw_right:
+                        if self._right_enter_t is None:
+                            self._right_enter_t = now_t
+                        self._right_last_t = now_t
+                        right_stable = (now_t - self._right_enter_t) >= _ACTIVATE
+                    else:
+                        gap = now_t - self._right_last_t if self._right_last_t else _GAP_TOL + 1
+                        if gap > _GAP_TOL:
+                            self._right_enter_t = self._right_last_t = None
+                            right_stable = False
+                        else:
+                            right_stable = (
+                                self._right_enter_t is not None and
+                                (self._right_last_t - self._right_enter_t) >= _ACTIVATE
+                            )
+
+                    # Process left hand (pointer) only if stable
+                    if raw_left and left_stable:
+                        left_detected = True
+                        if not self._pause_flag:
+                            f_up      = fingers_up(left_landmarks, 'Left')
+                            ptr_state = self._pointer_ctrl.update(
+                                landmarks=left_landmarks,
+                                frame_w=w,
+                                frame_h=h,
+                                screen_w=screen_w,
+                                screen_h=screen_h,
+                                is_pinching=pinch_distance(left_landmarks) < cfg.pointer.pinch_threshold,
+                                index_up=bool(f_up[1]),
+                            )
+                            viz.draw_pointer_overlay(frame, ptr_state, cfg.pointer, screen_w, w)
+
+                    # Process right hand (slides) only if stable
+                    if raw_right and right_stable:
+                        right_detected = True
+                        if not self._pause_flag:
+                            self._slide_ctrl.update(right_landmarks)
 
                     if not right_detected:
                         if not self._pause_flag:
@@ -163,6 +229,7 @@ class TrackingThread(QThread):
                     trail = self._slide_ctrl.swipe_trail
                     if trail:
                         viz.draw_swipe_trail(frame, trail, w, h)
+                    # Reset pointer if left hand is not stable (includes not detected)
                     if not left_detected:
                         if not self._pause_flag:
                             self._pointer_ctrl.on_hand_lost()

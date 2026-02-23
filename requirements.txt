@@ -1,6 +1,6 @@
 opencv-python
 numpy
 mediapipe
-pyautogui        # macOS: mouse control + screen size
-# pywin32        # Windows only — install manually on Windows
+pyautogui        # macOS only: mouse control + screen size
+pywin32          # Windows only: COM automation + cursor control
 PySide6          # Desktop UI

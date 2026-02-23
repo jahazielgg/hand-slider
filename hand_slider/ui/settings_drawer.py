@@ -141,7 +141,7 @@ class SettingsDrawer(QWidget):
         # Header
         header = QWidget()
         header.setStyleSheet(
-            "background: #1A1918; border-bottom: 1px solid #302D2C;"
+            "background: #1A1918;"
         )
         header.setFixedHeight(44)
         h_lay = QHBoxLayout(header)
@@ -162,8 +162,8 @@ class SettingsDrawer(QWidget):
         content = QWidget()
         content.setStyleSheet("background: transparent;")
         c_lay = QVBoxLayout(content)
-        c_lay.setContentsMargins(14, 14, 14, 14)
-        c_lay.setSpacing(20)
+        c_lay.setContentsMargins(16, 16, 16, 16)
+        c_lay.setSpacing(14)
 
         # ── Pointer section ───────────────────────────────────────────────────
         c_lay.addWidget(self._section_label("POINTER"))
@@ -279,7 +279,7 @@ class SettingsDrawer(QWidget):
         f = QFrame()
         f.setFrameShape(QFrame.Shape.HLine)
         f.setFixedHeight(1)
-        f.setStyleSheet("background: #282625; border: none;")
+        f.setStyleSheet("background: #222120; border: none;")
         return f
 
     def _emit(self) -> None:

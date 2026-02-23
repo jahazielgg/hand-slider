@@ -37,14 +37,22 @@ class PlatformController(ABC):
 class WindowsPlatformController(PlatformController):
     """Implements platform actions using win32api + PowerPoint COM."""
 
-    def __init__(self, presentation_path: str):
+    def __init__(self, presentation_path: str = ""):
         import win32com.client, win32api, win32con, ctypes
+        import os
         self._win32api = win32api
         self._win32con = win32con
         self._ctypes   = ctypes
         self._app  = win32com.client.Dispatch("PowerPoint.Application")
-        self._pres = self._app.Presentations.Open(presentation_path)
-        self._pres.SlideShowSettings.Run()
+        self._pres = None
+
+        if presentation_path and os.path.exists(presentation_path):
+            abs_path = os.path.abspath(presentation_path)
+            self._pres = self._app.Presentations.Open(abs_path)
+            self._pres.SlideShowSettings.Run()
+        elif presentation_path:
+            print(f"Warning: file not found: {presentation_path}")
+            print("Start your presentation manually in PowerPoint.")
 
     def get_screen_size(self) -> Tuple[int, int]:
         return (
@@ -65,10 +73,12 @@ class WindowsPlatformController(PlatformController):
         self._win32api.mouse_event(self._win32con.MOUSEEVENTF_LEFTUP, 0, 0)
 
     def slide_next(self) -> None:
-        self._pres.SlideShowWindow.View.Next()
+        if self._pres:
+            self._pres.SlideShowWindow.View.Next()
 
     def slide_prev(self) -> None:
-        self._pres.SlideShowWindow.View.Previous()
+        if self._pres:
+            self._pres.SlideShowWindow.View.Previous()
 
 
 # ── macOS base (cursor + mouse only) ─────────────────────────────────────────

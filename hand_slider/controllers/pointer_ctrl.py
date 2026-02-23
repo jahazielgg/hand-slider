@@ -7,6 +7,7 @@ import numpy as np
 
 from hand_slider.config import KalmanConfig, PointerConfig
 from hand_slider.controllers.platform_ctrl import PlatformController
+from hand_slider.tracking.hand_utils import lm_to_px
 
 
 @dataclass
@@ -80,7 +81,7 @@ class PointerController:
                 pinch_progress=0.0,
             )
 
-        now = time.time()
+        now = time.monotonic()
 
         # Map normalised tip to screen coords (mirrored)
         tip   = landmarks[8]
@@ -102,13 +103,9 @@ class PointerController:
                 (now - self._pinch_start) / self._cfg.pinch_hold_sec, 1.0
             )
 
-        # Pixel coords of index tip for visualization
-        from hand_slider.tracking.hand_utils import lm_to_px
-        cursor_px = lm_to_px(tip, frame_w, frame_h)
-
         return PointerState(
             pinch_state=self._pinch_state,
-            cursor_px=cursor_px,
+            cursor_px=lm_to_px(tip, frame_w, frame_h),
             pinch_progress=pinch_progress,
         )
 
@@ -118,6 +115,8 @@ class PointerController:
             self._platform.mouse_up()
             self._pinch_state = 'idle'
             self._on_gesture('pointer_lost')
+        # Reset Kalman so the cursor doesn't jump when the hand reappears
+        self._kalman_ok = False
 
     def update_cfg(self, cfg: PointerConfig) -> None:
         """Hot-update pointer config (GIL-safe; at most one frame uses old cfg)."""

@@ -50,7 +50,7 @@ class SlideController:
         Call every frame with the right-hand landmark list (or None).
         landmarks[0] is the wrist; all coordinates are normalized [0,1].
         """
-        now = time.time()
+        now = time.monotonic()
 
         if self._in_cooldown and now > self._cd_end:
             self._in_cooldown = False
@@ -87,7 +87,7 @@ class SlideController:
     def update_cfg(self, cfg: SlideConfig) -> None:
         """Hot-update slide config (GIL-safe)."""
         self._cfg = cfg
-        self._swipe._cfg = cfg
+        self._swipe.update_cfg(cfg)
 
     # ── Read-only state (UI debug strip) ─────────────────────────────────────
 
@@ -99,19 +99,19 @@ class SlideController:
     def cooldown_remaining(self) -> float:
         if not self._in_cooldown:
             return 0.0
-        return max(0.0, self._cd_end - time.time())
+        return max(0.0, self._cd_end - time.monotonic())
 
     @property
     def in_grace(self) -> bool:
         if self._hand_entry_t is None:
             return False
-        return (time.time() - self._hand_entry_t) < self._cfg.entry_grace_sec
+        return (time.monotonic() - self._hand_entry_t) < self._cfg.entry_grace_sec
 
     @property
     def grace_remaining(self) -> float:
         if self._hand_entry_t is None:
             return 0.0
-        return max(0.0, self._cfg.entry_grace_sec - (time.time() - self._hand_entry_t))
+        return max(0.0, self._cfg.entry_grace_sec - (time.monotonic() - self._hand_entry_t))
 
     @property
     def none_frames_count(self) -> int:
